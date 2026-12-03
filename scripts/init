@@ -1,0 +1,43 @@
+#!/bin/busybox sh
+# Processus init de la VM de test
+/bin/busybox --install -s /bin
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+mount -t debugfs debugfs /sys/kernel/debug 2>/dev/null
+mount -t tmpfs tmpfs /tmp
+
+# /lib/modules/<version> : nécessaire à modinfo et modprobe
+mkdir -p /lib/modules/$(uname -r)
+ln -s /modules/*.ko /lib/modules/$(uname -r)/ 2>/dev/null
+depmod 2>/dev/null
+
+if [ "$KMOD_MODE" = test ]; then
+  # Mode automatique : charge puis décharge chaque module, et éteint la VM
+  rc=0
+  for ko in /modules/*.ko; do
+    name=$(basename "$ko" .ko)
+    echo "=== insmod $name ==="
+    insmod "$ko" || rc=1
+    sleep 1
+    echo "=== rmmod $name ==="
+    rmmod "$name" || rc=1
+  done
+  [ $rc = 0 ] && echo "=== KMOD-LAB : TEST OK ===" || echo "=== KMOD-LAB : TEST ÉCHOUÉ ==="
+  reboot -f
+fi
+
+cat <<MSG
+
+  ┌──────────────────────────────────────────────────────────┐
+  │  VM de test – noyau $(uname -r)
+  │  Modules disponibles : $(cd /modules && ls *.ko 2>/dev/null | tr '\n' ' ')
+  │    insmod /modules/hello.ko   lsmod   rmmod hello   dmesg
+  │    cat /proc/devices          mknod /dev/<nom> c <majeur> 0
+  │  Quitter : exit (ou Ctrl-A puis X)
+  └──────────────────────────────────────────────────────────┘
+
+MSG
+cd /modules
+setsid cttyhack sh
+reboot -f

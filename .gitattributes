@@ -1,0 +1,9 @@
+# Les scripts exécutés dans le conteneur Linux doivent garder des fins de ligne LF,
+# même si le dépôt est cloné sous Windows.
+* text=auto
+*.sh   text eol=lf
+scripts/* text eol=lf
+Makefile text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+*.ps1 text eol=crlf
