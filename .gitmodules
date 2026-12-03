@@ -1,0 +1,3 @@
+[submodule "solutions"]
+	path = solutions
+	url = https://github.com/LudovicSaintBauzel/teaching-kernel-mod-lab-solutions.git
